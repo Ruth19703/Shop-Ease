@@ -1,11 +1,10 @@
 
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import {
   useProducts,
   useProductsByCategory,
-  useCategories,
   useProductRecommendations,
 } from "../hooks/useProducts";
 
@@ -14,16 +13,14 @@ import Loading from "../components/Loading";
 import ErrorMessage from "../components/ErrorMessage";
 
 function Products() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [selectedProductId, setSelectedProductId] = useState(null);
 
   const selectedCategory = searchParams.get("category") || "";
 
   const allProductsQuery = useProducts();
   const categoryProductsQuery = useProductsByCategory(selectedCategory);
-  const categoriesQuery = useCategories();
 
-  // Product details and dependent recommendations query
   const {
     productQuery,
     relatedProductsQuery,
@@ -43,14 +40,7 @@ function Products() {
   } = productsQuery;
 
   const products = data?.products || [];
-
-  function handleCategoryChange(category) {
-    if (category) {
-      setSearchParams({ category });
-    } else {
-      setSearchParams({});
-    }
-  }
+  const selectedProduct = productQuery.data;
 
   if (isPending) {
     return (
@@ -65,12 +55,12 @@ function Products() {
   if (isError) {
     return (
       <main className="min-h-screen bg-[#FFF8F2] px-6 py-12">
-        <ErrorMessage message={error.message} onRetry={refetch} />
+        <div className="mx-auto max-w-7xl">
+          <ErrorMessage message={error.message} onRetry={refetch} />
+        </div>
       </main>
     );
   }
-
-  const selectedProduct = productQuery.data;
 
   return (
     <main className="min-h-screen bg-[#FFF8F2] px-6 py-12">
@@ -87,50 +77,15 @@ function Products() {
           <p className="mt-3 max-w-2xl text-gray-600">
             Discover quality products at great prices. Find something you love today.
           </p>
-        </div>
 
-        <div className="mb-8 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => handleCategoryChange("")}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
-              !selectedCategory
-                ? "bg-[#C65316] text-white"
-                : "bg-white text-[#343A40] hover:bg-orange-100"
-            }`}
+          <Link
+            to="/categories"
+            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#C65316] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a94310]"
           >
-            All Products
-          </button>
-
-          {categoriesQuery.data?.map((category) => {
-            const slug =
-              typeof category === "string" ? category : category.slug;
-
-            const name =
-              typeof category === "string" ? category : category.name;
-
-            return (
-              <button
-                key={slug}
-                type="button"
-                onClick={() => handleCategoryChange(slug)}
-                className={`rounded-full px-5 py-2 text-sm font-semibold capitalize transition ${
-                  selectedCategory === slug
-                    ? "bg-[#C65316] text-white"
-                    : "bg-white text-[#343A40] hover:bg-orange-100"
-                }`}
-              >
-                {name}
-              </button>
-            );
-          })}
+            Explore the Categories
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
-
-        {categoriesQuery.isError && (
-          <p className="mb-5 text-sm text-red-600">
-            Categories could not be loaded.
-          </p>
-        )}
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold capitalize text-[#343A40]">
@@ -176,6 +131,7 @@ function Products() {
         )}
       </div>
 
+      {/* Product details popup */}
       {selectedProductId && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
           <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
@@ -245,7 +201,9 @@ function Products() {
                   ) : (
                     <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {(relatedProductsQuery.data?.products || [])
-                        .filter((product) => product.id !== selectedProduct.id)
+                        .filter(
+                          (product) => product.id !== selectedProduct.id
+                        )
                         .slice(0, 4)
                         .map((product) => (
                           <button
