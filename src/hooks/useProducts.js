@@ -28,6 +28,8 @@ export const productKeys = {
   details: () => [...productKeys.all, "detail"],
 
   detail: (id) => [...productKeys.details(), id],
+
+  related: (category) => [...productKeys.all, "related", category],
 };
 
 // 2. Fetch all products
@@ -45,14 +47,12 @@ export function useProductsByCategory(
 ) {
   return useQuery({
     queryKey: productKeys.list({ category, limit, skip }),
-
     queryFn: ({ signal }) =>
       fetchProductsByCategory(category, {
         limit,
         skip,
         signal,
       }),
-
     enabled: Boolean(category),
   });
 }
@@ -74,22 +74,59 @@ export function useProduct(id) {
   });
 }
 
-// 6. Add a product
+// 6. Dependent query: fetch more products from the same category
+export function useProductRecommendations(productId) {
+  const productQuery = useProduct(productId);
+  const category = productQuery.data?.category;
+
+  const relatedProductsQuery = useQuery({
+    queryKey: productKeys.related(category),
+    queryFn: ({ signal }) =>
+      fetchProductsByCategory(category, {
+        limit: 5,
+        signal,
+      }),
+    enabled: Boolean(category),
+  });
+
+  return {
+    productQuery,
+    relatedProductsQuery,
+  };
+}
+
+// 7. Add a product
 export function useAddProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: addProduct,
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: productKeys.lists(),
-      });
+    onSuccess: (newProduct) => {
+      queryClient.setQueryData(
+        productKeys.list({ limit: 30, skip: 0 }),
+        (oldData) => {
+          if (!oldData) {
+            return oldData;
+          }
+
+          return {
+            ...oldData,
+            products: [newProduct, ...oldData.products],
+            total: oldData.total + 1,
+          };
+        }
+      );
+
+      queryClient.setQueryData(
+        productKeys.detail(newProduct.id),
+        newProduct
+      );
     },
   });
 }
 
-// 7. Update a product
+// 8. Update a product
 export function useUpdateProduct() {
   const queryClient = useQueryClient();
 
@@ -108,7 +145,7 @@ export function useUpdateProduct() {
   });
 }
 
-// 8. Delete a product
+// 9. Delete a product
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
