@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
-  useProducts,
-  useProductsByCategory,
+  useInfiniteProducts,
+  useInfiniteProductsByCategory,
   useProductRecommendations,
 } from "../hooks/useProducts";
 
@@ -18,8 +18,13 @@ function Products() {
 
   const selectedCategory = searchParams.get("category") || "";
 
-  const allProductsQuery = useProducts();
-  const categoryProductsQuery = useProductsByCategory(selectedCategory);
+  // Fetch products in batches of 12
+  const allProductsQuery = useInfiniteProducts(12);
+
+  const categoryProductsQuery = useInfiniteProductsByCategory(
+    selectedCategory,
+    12
+  );
 
   const {
     productQuery,
@@ -35,11 +40,15 @@ function Products() {
     isPending,
     isError,
     error,
-    refetch,
     isFetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   } = productsQuery;
 
-  const products = data?.products || [];
+  // Combine products from all fetched pages
+  const products = data?.pages.flatMap((page) => page.products) || [];
+
   const selectedProduct = productQuery.data;
 
   if (isPending) {
@@ -56,7 +65,7 @@ function Products() {
     return (
       <main className="min-h-screen bg-[#FFF8F2] px-6 py-12">
         <div className="mx-auto max-w-7xl">
-          <ErrorMessage message={error.message} onRetry={refetch} />
+          <ErrorMessage message={error.message} />
         </div>
       </main>
     );
@@ -65,6 +74,7 @@ function Products() {
   return (
     <main className="min-h-screen bg-[#FFF8F2] px-6 py-12">
       <div className="mx-auto max-w-7xl">
+        {/* Page heading */}
         <div className="mb-10">
           <p className="font-semibold uppercase tracking-wider text-[#C65316]">
             Welcome to ShopEase
@@ -87,33 +97,26 @@ function Products() {
           </Link>
         </div>
 
+        {/* Products heading and loading indicator */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold capitalize text-[#343A40]">
             {selectedCategory || "All Products"}
           </h2>
 
           <div className="flex items-center gap-4">
-            {isFetching && (
+            {isFetching && !isFetchingNextPage && (
               <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs font-semibold text-[#C65316]">
                 Refreshing...
               </span>
             )}
 
             <span className="text-sm text-gray-500">
-              {products.length} products
+              {products.length} products loaded
             </span>
-
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-[#343A40] transition hover:border-[#C65316] hover:text-[#C65316] disabled:opacity-50"
-            >
-              Refresh
-            </button>
           </div>
         </div>
 
+        {/* Products grid */}
         {products.length === 0 ? (
           <p className="rounded-xl bg-white p-8 text-center text-gray-600">
             No products found in this category.
@@ -128,6 +131,28 @@ function Products() {
               />
             ))}
           </div>
+        )}
+
+        {/* Load More Products */}
+        {hasNextPage && (
+          <div className="mt-12 flex justify-center">
+            <button
+              type="button"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="rounded-lg bg-[#C65316] px-8 py-3 font-semibold text-white transition hover:bg-[#a94310] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isFetchingNextPage
+                ? "Loading..."
+                : "Load More Products"}
+            </button>
+          </div>
+        )}
+
+        {!hasNextPage && products.length > 0 && (
+          <p className="mt-10 text-center text-sm text-gray-500">
+            You have reached the end of the products.
+          </p>
         )}
       </div>
 
@@ -185,6 +210,7 @@ function Products() {
                   </div>
                 </div>
 
+                {/* Related products */}
                 <div className="mt-10 border-t border-gray-200 pt-6">
                   <h3 className="text-xl font-bold text-[#343A40]">
                     More from this category
