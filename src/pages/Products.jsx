@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
-  useInfiniteProducts,
-  useInfiniteProductsByCategory,
+  useProducts,
+  useProductsByCategory,
   useProductRecommendations,
 } from "../hooks/useProducts";
 
@@ -18,13 +18,8 @@ function Products() {
 
   const selectedCategory = searchParams.get("category") || "";
 
-  // Fetch products in batches of 12
-  const allProductsQuery = useInfiniteProducts(12);
-
-  const categoryProductsQuery = useInfiniteProductsByCategory(
-    selectedCategory,
-    12
-  );
+  const allProductsQuery = useProducts();
+  const categoryProductsQuery = useProductsByCategory(selectedCategory);
 
   const {
     productQuery,
@@ -41,14 +36,9 @@ function Products() {
     isError,
     error,
     isFetching,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
   } = productsQuery;
 
-  // Combine products from all fetched pages
-  const products = data?.pages.flatMap((page) => page.products) || [];
-
+  const products = data?.products || [];
   const selectedProduct = productQuery.data;
 
   if (isPending) {
@@ -97,21 +87,21 @@ function Products() {
           </Link>
         </div>
 
-        {/* Products heading and loading indicator */}
+        {/* Products heading */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold capitalize text-[#343A40]">
             {selectedCategory || "All Products"}
           </h2>
 
           <div className="flex items-center gap-4">
-            {isFetching && !isFetchingNextPage && (
+            {isFetching && (
               <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs font-semibold text-[#C65316]">
                 Refreshing...
               </span>
             )}
 
             <span className="text-sm text-gray-500">
-              {products.length} products loaded
+              {products.length} products
             </span>
           </div>
         </div>
@@ -131,28 +121,6 @@ function Products() {
               />
             ))}
           </div>
-        )}
-
-        {/* Load More Products */}
-        {hasNextPage && (
-          <div className="mt-12 flex justify-center">
-            <button
-              type="button"
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="rounded-lg bg-[#C65316] px-8 py-3 font-semibold text-white transition hover:bg-[#a94310] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isFetchingNextPage
-                ? "Loading..."
-                : "Load More Products"}
-            </button>
-          </div>
-        )}
-
-        {!hasNextPage && products.length > 0 && (
-          <p className="mt-10 text-center text-sm text-gray-500">
-            You have reached the end of the products.
-          </p>
         )}
       </div>
 
