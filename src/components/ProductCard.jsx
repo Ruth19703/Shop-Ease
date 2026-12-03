@@ -1,5 +1,5 @@
 
-function ProductCard({ product }) {
+function ProductCard({ product, onViewDetails }) {
   return (
     <article className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
       <div className="flex h-52 items-center justify-center overflow-hidden bg-[#F3F4F6] p-5">
@@ -35,6 +35,7 @@ function ProductCard({ product }) {
 
         <button
           type="button"
+          onClick={() => onViewDetails(product.id)}
           className="mt-5 w-full rounded-lg bg-[#343A40] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C65316]"
         >
           View Product
@@ -45,4 +46,3 @@ function ProductCard({ product }) {
 }
 
 export default ProductCard;
-

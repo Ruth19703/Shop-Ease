@@ -15,6 +15,7 @@ import {
 import Navbar from "./components/Navbar";
 import Products from "./pages/Products";
 import Categories from "./pages/Categories";
+import AddProduct from "./pages/AddProduct";
 import "./App.css";
 
 const queryClient = new QueryClient({
@@ -37,10 +38,7 @@ function App() {
           <Route path="/" element={<Navigate to="/products" replace />} />
           <Route path="/products" element={<Products />} />
           <Route path="/categories" element={<Categories />} />
-          <Route
-            path="/add-product"
-            element={<div>Add Product page coming soon.</div>}
-          />
+          <Route path="/add-product" element={<AddProduct />} />
         </Routes>
       </BrowserRouter>
 

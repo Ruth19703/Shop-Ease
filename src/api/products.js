@@ -73,3 +73,25 @@ export async function addProduct(product) {
 
   return handleResponse(response);
 }
+
+// Update a product
+export async function updateProduct({ id, ...product }) {
+  const response = await fetch(`${BASE_URL}/products/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(product),
+  });
+
+  return handleResponse(response);
+}
+
+// Delete a product
+export async function deleteProduct(id) {
+  const response = await fetch(`${BASE_URL}/products/${id}`, {
+    method: "DELETE",
+  });
+
+  return handleResponse(response);
+}
